@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Órdenes de Trabajo - Centrales Eléctricas de Nariño</title>
+    <meta name="description" content="Aplicación móvil para gestión de órdenes de trabajo en redes eléctricas">
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#0057B7">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192x192.png">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- jsPDF para exportación de PDFs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    
+    <!-- Camera Permissions -->
+    <meta http-equiv="Permissions-Policy" content="camera=*, geolocation=*">
+</head>
+<body>
+    <!-- Status Bar -->
+    <div id="statusBar" class="status-bar">
+        <div class="status-content">
+            <span id="statusText" class="status-text">Sincronizado</span>
+            <div id="syncIcon" class="sync-icon success">✓</div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <h1 class="app-title">Órdenes de Trabajo</h1>
+            <div class="header-actions">
+                <button id="exportBtn" class="btn-secondary">Exportar PDF</button>
+                <button id="showDebugBtn" class="btn-secondary">🔧 Debug</button>
+                <button id="menuBtn" class="btn-icon">☰</button>
+            </div>
+        </header>
+
+        <!-- Panel de Debug (oculto por defecto) -->
+        <div id="debugPanel" class="debug-panel" style="display: none;">
+            <div class="debug-header">
+                <h3>🔧 Panel de Debug - Estado de Fotos</h3>
+                <button id="toggleDebug" class="btn-small">Ocultar</button>
+            </div>
+            <div id="debugContent" class="debug-content">
+                <div class="debug-item">
+                    <strong>Trabajo Actual:</strong> <span id="debugTrabajoId">No cargado</span>
+                </div>
+                <div class="debug-item">
+                    <strong>Materiales en Trabajo:</strong> <span id="debugMateriales">0</span>
+                </div>
+                <div class="debug-item">
+                    <strong>Fotos en Trabajo:</strong> <span id="debugFotos">0</span>
+                </div>
+                <div class="debug-item">
+                    <strong>Estado Trabajo:</strong> <span id="debugEstado">No iniciado</span>
+                </div>
+                <div class="debug-item">
+                    <strong>Última Actualización:</strong> <span id="debugActualizacion">Nunca</span>
+                </div>
+                <button id="refreshDebug" class="btn-small">Actualizar</button>
+                <button id="forceSave" class="btn-small btn-warning">Forzar Guardado</button>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="tab-nav">
+            <button class="tab-btn active" data-tab="nuevo">Nuevo Trabajo</button>
+            <button class="tab-btn" data-tab="historial">Historial</button>
+            <button class="tab-btn" data-tab="perfil">Perfil</button>
+        </nav>
+
+        <!-- Content Area -->
+        <main class="main-content">
+            <!-- Nuevo Trabajo Tab -->
+            <div id="nuevoTab" class="tab-content active">
+                <div class="form-container">
+                    <div class="form-tabs">
+                        <button class="form-tab-btn active" data-form="orden">Orden de Trabajo</button>
+                        <button class="form-tab-btn" data-form="permiso">Permiso Alturas</button>
+                        <button class="form-tab-btn" data-form="fotos">Evidencia</button>
+                    </div>
+
+                    <!-- Formulario Orden de Trabajo -->
+                    <form id="ordenForm" class="form-section active">
+                        <h2 class="section-title">Orden de Trabajo Distribuidor</h2>
+                        
+                        <!-- Información del Evento -->
+                        <div class="form-group">
+                            <h3 class="form-subsection">1. Información del Evento</h3>
+                            
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label for="tipoEvento">Tipo de Evento</label>
+                                    <select id="tipoEvento" name="tipoEvento" class="form-select" required>
+                                        <option value="">Seleccionar...</option>
+                                        <option value="programado">Programado</option>
+                                        <option value="eventual">Eventual</option>
+                                        <option value="emergencia">Emergencia</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="form-field">
+                                    <label for="zona">Zona</label>
+                                    <select id="zona" name="zona" class="form-select" required>
+                                        <option value="">Seleccionar zona...</option>
+                                        <option value="Centro">Centro</option>
+                                        <option value="Sur">Sur</option>
+                                        <option value="Norte">Norte</option>
+                                        <option value="Occidente">Occidente</option>
+                                        <option value="Pacífico">Pacífico</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label for="consignacion">Consignación</label>
+                                    <div class="consignacion-group">
+                                        <span class="consignacion-prefix">SGC-CDC-</span>
+                                        <input type="text" id="consignacion" name="consignacion" placeholder="211256" pattern="[0-9]{1,6}" required>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-field">
+                                    <label for="fechaConsignacion">Fecha Consignación</label>
+                                    <input type="datetime-local" id="fechaConsignacion" name="fechaConsignacion">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label for="circuito">Circuito</label>
+                                    <select id="circuito" name="circuito" class="form-select" required>
+                                        <option value="">Primero seleccione una zona...</option>
+                                        <!-- Los circuitos se cargarán dinámicamente según la zona -->
+                                    </select>
+                                </div>
+                                
+                                <div class="form-field">
+                                    <label for="fechaInicioProg">Fecha Inicio Prog.</label>
+                                    <input type="date" id="fechaInicioProg" name="fechaInicioProg">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label for="horaInicioProg">Hora Inicio Prog.</label>
+                                    <input type="time" id="horaInicioProg" name="horaInicioProg">
+                                </div>
+                                
+                                <div class="form-field">
+                                    <label for="fechaFinalProg">Fecha Final Prog.</label>
+                                    <input type="date" id="fechaFinalProg" name="fechaFinalProg">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label for="horaFinalProg">Hora Final Prog.</label>
+                                    <input type="time" id="horaFinalProg" name="horaFinalProg">
+                                </div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label for="municipio">Municipio</label>
+                                    <select id="municipio" name="municipio" class="form-select" required>
+                                        <option value="">Seleccionar municipio...</option>
+                                        <option value="Pasto">Pasto</option>
+                                        <option value="Tumaco">Tumaco</option>
+                                        <option value="Ipiales">Ipiales</option>
+                                        <option value="Chachaguí">Chachaguí</option>
+                                        <option value="Barbacoas">Barbacoas</option>
+                                        <option value="Buesaco">Buesaco</option>
+                                        <option value="Contadero">Contadero</option>
+                                        <option value="Cuaspud">Cuaspud</option>
+                                        <option value="Cumbal">Cumbal</option>
+                                        <option value="Córdoba">Córdoba</option>
+                                        <option value="El Charco">El Charco</option>
+                                        <option value="El Tambo">El Tambo</option>
+                                        <option value="Francisco Pizarro">Francisco Pizarro</option>
+                                        <option value="Iles">Iles</option>
+                                        <option value="Imués">Imués</option>
+                                        <option value="La Florida">La Florida</option>
+                                        <option value="La Unión">La Unión</option>
+                                        <option value="Leiva">Leiva</option>
+                                        <option value="Linares">Linares</option>
+                                        <option value="Mallama">Mallama</option>
+                                        <option value="Mosquera">Mosquera</option>
+                                        <option value="Olaya Herrera">Olaya Herrera</option>
+                                        <option value="Ospina">Ospina</option>
+                                        <option value="Policarpa">Policarpa</option>
+                                        <option value="Potosí">Potosí</option>
+                                        <option value="Providencia">Providencia</option>
+                                        <option value="Puerres">Puerres</option>
+                                        <option value="Pupiales">Pupiales</option>
+                                        <option value="Ricaurte">Ricaurte</option>
+                                        <option value="Roberto Payán">Roberto Payán</option>
+                                        <option value="Samaniego">Samaniego</option>
+                                        <option value="Sandona">Sandona</option>
+                                        <option value="San Bernardo">San Bernardo</option>
+                                        <option value="San Pablo">San Pablo</option>
+                                        <option value="Santacruz">Santacruz</option>
+                                        <option value="Sapuyes">Sapuyes</option>
+                                        <option value="Tangua">Tangua</option>
+                                        <option value="Túquerres">Túquerres</option>
+                                        <option value="Yacuanquer">Yacuanquer</option>
+                                        <option value="Aldana">Aldana</option>
+                                        <option value="Ancuya">Ancuya</option>
+                                        <option value="Arboleda">Arboleda</option>
+                                        <option value="Belén">Belén</option>
+                                        <option value="Berruecos">Berruecos</option>
+                                        <option value="Chiles">Chiles</option>
+                                        <option value="El Peñol">El Peñol</option>
+                                        <option value="El Rosario">El Rosario</option>
+                                        <option value="Funes">Funes</option>
+                                        <option value="Guaitarilla">Guaitarilla</option>
+                                        <option value="Gualmatán">Gualmatán</option>
+                                        <option value="La Llanada">La Llanada</option>
+                                        <option value="Los Andes">Los Andes</option>
+                                        <option value="Magüí Payán">Magüí Payán</option>
+                                        <option value="Nariño">Nariño</option>
+                                        <option value="Pamplonita">Pamplonita</option>
+                                        <option value="San Lorenzo">San Lorenzo</option>
+                                        <option value="San Pedro de Cartago">San Pedro de Cartago</option>
+                                        <option value="Santafé de Bogotá">Santafé de Bogotá</option>
+                                        <option value="Tablón de Gómez">Tablón de Gómez</option>
+                                        <option value="Taminango">Taminango</option>
+                                        <option value="Zapuí">Zapuí</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="form-field">
+                                    <label for="direccion">Dirección</label>
+                                    <input type="text" id="direccion" name="direccion" placeholder="Dirección del trabajo">
+                                </div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label for="coordinadorAsignado">Coordinador Asignado</label>
+                                    <select id="coordinadorAsignado" name="coordinadorAsignado" class="form-select" required>
+                                        <option value="">Seleccionar coordinador...</option>
+                                        <option value="LUIS HERNAN PASICHANA">LUIS HERNAN PASICHANA</option>
+                                        <option value="JUAN CARLOS RIASCOS">JUAN CARLOS RIASCOS</option>
+                                        <option value="HENRY TORREZ CASTRO">HENRY TORREZ CASTRO</option>
+                                        <option value="JAMID BACHIR ORTIZ ROJAS">JAMID BACHIR ORTIZ ROJAS</option>
+                                        <option value="JAIME ARTURO LOPEZ">JAIME ARTURO LOPEZ</option>
+                                        <option value="JAIRO ALEXANDER ORTIZ">JAIRO ALEXANDER ORTIZ</option>
+                                        <option value="HENRY MARCELO PEREZ">HENRY MARCELO PEREZ</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Planificación -->
+                        <div class="form-group">
+                            <h3 class="form-subsection">2. Planificación del Evento</h3>
+                            
+                            <!-- Códigos de Trabajo -->
+                            <div class="form-field">
+                                <label>Códigos de Trabajo</label>
+                                <div id="codigosTrabajoContainer">
+                                    <div class="codigo-trabajo-item">
+                                        <div class="form-row">
+                                            <div class="form-field">
+                                                <label>Código de Trabajo</label>
+                                                <select name="codigosTrabajo[0][codigo]" class="form-select" required>
+                                                    <option value="">Seleccionar código de trabajo...</option>
+                                                    <!-- F - Fallas (F000-F028) -->
+                                                    <option value="F000">F000 - Fusible Directo</option>
+                                                    <option value="F001">F001 - Acercamiento De Línea</option>
+                                                    <option value="F002">F002 - Inversión De Fases</option>
+                                                    <option value="F003">F003 - Puente Roto</option>
+                                                    <option value="F004">F004 - Puente Flojo 13.2 Kv</option>
+                                                    <option value="F005">F005 - Abrir Puente 13.2 Kv</option>
+                                                    <option value="F006">F006 - Cerrar Puente 13.2 Kv</option>
+                                                    <option value="F007">F007 - Línea En El Suelo 13.2 Kv</option>
+                                                    <option value="F008">F008 - Objetos Sobre Red 13.2 Kv</option>
+                                                    <option value="F009">F009 - Líneas Cruzadas / Distencionadas</option>
+                                                    <option value="F010">F010 - Sobrecarga Del Circuito</option>
+                                                    <option value="F011">F011 - Fusible Quemado Del Seccionador</option>
+                                                    <option value="F012">F012 - Cañuela Quemada Del Seccionador</option>
+                                                    <option value="F013">F013 - Obc. Seccionador Dañado</option>
+                                                    <option value="F014">F014 - Aislador Dañado</option>
+                                                    <option value="F015">F015 - Línea Suelta Del Aislador</option>
+                                                    <option value="F016">F016 - Condiciones Atmosféricas</option>
+                                                    <option value="F017">F017 - Fallas Por Operación</option>
+                                                    <option value="F018">F018 - Disparo Por Sobre corriente</option>
+                                                    <option value="F019">F019 - Disparo Por Línea A Tierra</option>
+                                                    <option value="F020">F020 - Poste Quebrado En M.T</option>
+                                                    <option value="F021">F021 - Disparo Por Sobre voltaje</option>
+                                                    <option value="F022">F022 - Anclaje Roto</option>
+                                                    <option value="F023">F023 - Anclaje Energizado</option>
+                                                    <option value="F024">F024 - Reconectador Falla</option>
+                                                    <option value="F025">F025 - Mufas Averiadas</option>
+                                                    <option value="F026">F026 - Línea Subterránea</option>
+                                                    <option value="F027">F027 - Particulares En La Red</option>
+                                                    <option value="F028">F028 - Otra Causa</option>
+                                                    <option value="F250">F250 - Fusibles Quemados Transformador</option>
+                                                    <option value="F251">F251 - Cañuela Quemada Transformador</option>
+                                                    <option value="F252">F252 - Cuba Del Transformador Energizada</option>
+                                                    <option value="F253">F253 - Corta Circuito Dañado</option>
+                                                    <option value="F254">F254 - Pararrayos Explotado</option>
+                                                    <option value="F255">F255 - Bajante Roto 13.2Kv</option>
+                                                    <option value="F256">F256 - Fallas Equipo Adicional (Macro medidores)</option>
+                                                    <option value="F257">F257 - Fallas Trafo (Aéreo/Subterráneo)</option>
+                                                    <option value="F258">F258 - Fallas De Protecciones Trafo/Cables</option>
+                                                    <option value="F259">F259 - Fuga De Aceite</option>
+                                                    <option value="F260">F260 - Transformador Quemado</option>
+                                                    <option value="F261">F261 - Otra Causa</option>
+                                                    <option value="F350">F350 - Bajante Roto</option>
+                                                    <option value="F351">F351 - Bajante Quemado</option>
+                                                    <option value="F352">F352 - Bajante Aislado</option>
+                                                    <option value="F353">F353 - Conector Dañado</option>
+                                                    <option value="F354">F354 - Borne Flojo</option>
+                                                    <option value="F355">F355 - Borne Quemado</option>
+                                                    <option value="F356">F356 - Borne Aislado</option>
+                                                    <option value="F357">F357 - Objetos Sobre La Red</option>
+                                                    <option value="F358">F358 - Línea En El Suelo</option>
+                                                    <option value="F359">F359 - Líneas Cruzadas / Destempladas</option>
+                                                    <option value="F360">F360 - Acometida En Corto</option>
+                                                    <option value="F361">F361 - Poste Baja Tensión Quebrado</option>
+                                                    <option value="F362">F362 - Fase Aterrizada</option>
+                                                    <option value="F363">F363 - Totalizador Quemado</option>
+                                                    <option value="F364">F364 - Daño Interno</option>
+                                                    <option value="F365">F365 - Contador Quemado</option>
+                                                    <option value="F366">F366 - Bornera Del Contador Quemada</option>
+                                                    <option value="F367">F367 - Neutro Aislado Y/O Roto Acometida</option>
+                                                    <option value="F368">F368 - Neutro Aislado Y/O Roto De Baja Tensión</option>
+                                                    <option value="F369">F369 - Neutro Aislado Y/O Roto De Bajantes De Trans</option>
+                                                    <option value="F370">F370 - Anclaje Energizado</option>
+                                                    <option value="F371">F371 - Anclaje Roto</option>
+                                                    <option value="F372">F372 - Línea Subterránea</option>
+                                                    <option value="F373">F373 - Acercamiento De Línea</option>
+                                                    <option value="F374">F374 - Puente Roto</option>
+                                                    <option value="F375">F375 - Particulares En La Red</option>
+                                                    <option value="F376">F376 - Otra Causa</option>
+                                                    <option value="P100">P100 - Mantenimiento Red Aérea</option>
+                                                    <option value="P101">P101 - Reubicación De Línea 13.2 Kv</option>
+                                                    <option value="P102">P102 - Retiro De Línea 13.2 Kv</option>
+                                                    <option value="P103">P103 - Remodelación Línea 13.2 Kv</option>
+                                                    <option value="P104">P104 - Poda De Arboles</option>
+                                                    <option value="P105">P105 - Conexión Red Aérea Nueva</option>
+                                                    <option value="P106">P106 - Mantenimiento Red Subterránea</option>
+                                                    <option value="P107">P107 - Pruebas Operativas</option>
+                                                    <option value="P108">P108 - Transferencia De Carga</option>
+                                                    <option value="P109">P109 - Retiro De Poste En 13.2 Kv</option>
+                                                    <option value="P110">P110 - Reubicación De Poste En 13.2 Kv</option>
+                                                    <option value="P111">P111 - Cambio De Poste En 13.2 Kv</option>
+                                                    <option value="P112">P112 - Retiro Anclaje En 13,2 Kv.</option>
+                                                    <option value="P113">P113 - Solicitud Por Usuarios</option>
+                                                    <option value="P114">P114 - Otras Causas De Progragramacion</option>
+                                                    <option value="P115">P115 - Abrir Seccionador</option>
+                                                    <option value="P116">P116 - Cerrar Seccionador</option>
+                                                    <option value="P117">P117 - Abrir Reconectador</option>
+                                                    <option value="P118">P118 - Cerrar Reconectador</option>
+                                                    <option value="P119">P119 - Abrir O.B.C.</option>
+                                                    <option value="P120">P120 - Cerrar O.B.C.</option>
+                                                    <option value="P121">P121 - Suspensión Del Circuito</option>
+                                                    <option value="P122">P122 - Conexión Red Subterránea Nueva</option>
+                                                    <option value="P123">P123 - Reubicación Anclaje</option>
+                                                    <option value="P124">P124 - Reposición Anclaje</option>
+                                                    <option value="P125">P125 - Encamisado De Línea</option>
+                                                    <option value="P126">P126 - Apertura De Huecos</option>
+                                                    <option value="P127">P127 - Contratista En La Red</option>
+                                                    <option value="P300">P300 - Conexión Transformador Nuevo</option>
+                                                    <option value="P301">P301 - Montaje Desmontaje Equipo Adicional</option>
+                                                    <option value="P302">P302 - Ponchar Bajante Flojo</option>
+                                                    <option value="P303">P303 - Cambio De Pararrayos</option>
+                                                    <option value="P304">P304 - Reposición Línea A Tierra</option>
+                                                    <option value="P305">P305 - Desmontaje De Transformador</option>
+                                                    <option value="P306">P306 - Montaje De Transformador</option>
+                                                    <option value="P307">P307 - Abrir Corta Circuito</option>
+                                                    <option value="P308">P308 - Cerrar Corta Circuito</option>
+                                                    <option value="P309">P309 - Cambio De Cortacircuitos</option>
+                                                    <option value="P310">P310 - Mantenimiento De Transformador</option>
+                                                    <option value="P311">P311 - Contratista En Baja Tensión</option>
+                                                    <option value="P312">P312 - Otras Causas</option>
+                                                    <option value="P450">P450 - Mantenimiento Red Aérea</option>
+                                                    <option value="P451">P451 - Aislar Red De Baja Tensión</option>
+                                                    <option value="P452">P452 - Reubicación De Línea</option>
+                                                    <option value="P453">P453 - Retiro De Línea</option>
+                                                    <option value="P454">P454 - Remodelación De Línea</option>
+                                                    <option value="P455">P455 - Colocación Separadores</option>
+                                                    <option value="P456">P456 - Retiro Poste De Baja Tensión</option>
+                                                    <option value="P457">P457 - Reubicación De Poste De Baja Tensión</option>
+                                                    <option value="P458">P458 - Cambio De Poste De Baja Tensión</option>
+                                                    <option value="P459">P459 - Retiro De Anclaje</option>
+                                                    <option value="P460">P460 - Conexión Red Aérea Nueva</option>
+                                                    <option value="P461">P461 - Mantenimiento Red Subterránea</option>
+                                                    <option value="P462">P462 - Conexión Red Subterránea Nueva</option>
+                                                    <option value="P463">P463 - Reparación Salida Transformador</option>
+                                                    <option value="P464">P464 - Remodelación Contratista</option>
+                                                    <option value="P465">P465 - Reubicación Anclaje</option>
+                                                    <option value="P466">P466 - Reposición Anclaje</option>
+                                                    <option value="P467">P467 - Cambio De Acometida</option>
+                                                    <option value="P468">P468 - Encamisado De Línea</option>
+                                                    <option value="P469">P469 - Abrir Puente</option>
+                                                    <option value="P470">P470 - Cerrar Puente</option>
+                                                    <option value="P471">P471 - Apertura De Huecos</option>
+                                                    <option value="P472">P472 - Contratista En La Red</option>
+                                                    <option value="O200">O200 - Operaciones Para Localizar Daño</option>
+                                                    <option value="O201">O201 - Trabajos En Línea Viva</option>
+                                                    <option value="O202">O202 - Se Reviso Y No Se Encontró Daño</option>
+                                                    <option value="O203">O203 - Trabajo En Alumbrado Publico</option>
+                                                    <option value="O204">O204 - Circuito Identificado Incorrecto</option>
+                                                    <option value="O205">O205 - Otras Causas En Baja Tensión</option>
+                                                    <option value="O206">O206 - Otras Causas Sin Especificar</option>
+                                                    <option value="M001">M001 - Abrir Seccionador</option>
+                                                    <option value="M002">M002 - Cerrar Seccionador</option>
+                                                    <option value="M003">M003 - Abrir Transformador</option>
+                                                    <option value="M004">M004 - Cerrar Transformador</option>
+                                                    <option value="M005">M005 - Abrir Seccionador Obc</option>
+                                                    <option value="M006">M006 - Cerrar Seccionador Obc</option>
+                                                    <option value="M007">M007 - Abrir Reconectador</option>
+                                                    <option value="M008">M008 - Cerrar Reconectador</option>
+                                                    <option value="P501">P501 - Mto Modulo Transf 115/13,2 Kv.</option>
+                                                    <option value="P502">P502 - Mto Modulo Transf 115/34,5 Kv</option>
+                                                    <option value="P503">P503 - Mto Modulo Transf 34,5/ 13,2 Kv</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="button" id="addCodigoTrabajo" class="btn-secondary">+ Agregar Código de Trabajo</button>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="descripcionTrabajos">Descripción de Trabajos a Realizar</label>
+                                <textarea id="descripcionTrabajos" name="descripcionTrabajos" rows="8" placeholder="Detallar las actividades a realizar..."></textarea>
+                            </div>
+                            
+                            <div class="form-field">
+                                <label for="observaciones">Observaciones</label>
+                                <textarea id="observaciones" name="observaciones" rows="3" placeholder="Observaciones adicionales..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Ejecución -->
+                        <div class="form-group">
+                            <h3 class="form-subsection">3. Ejecución del Evento</h3>
+                            
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label for="carga">Carga</label>
+                                    <select id="carga" name="carga" class="form-select">
+                                        <option value="">Seleccionar...</option>
+                                        <option value="no_suspendida">No Suspendida</option>
+                                        <option value="suspendida">Suspendida</option>
+                                        <option value="linea_viva">Línea Viva</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="form-field">
+                                    <label for="codigoEstructura">Cod. Estructura/Transformador</label>
+                                    <input type="text" id="codigoEstructura" name="codigoEstructura" placeholder="Ej: 15CH">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label for="fechaEjecucionInicio">Fecha Inicio Ejecución</label>
+                                    <input type="datetime-local" id="fechaEjecucionInicio" name="fechaEjecucionInicio">
+                                </div>
+                                
+                                <div class="form-field">
+                                    <label for="fechaEjecucionFinal">Fecha Final Ejecución</label>
+                                    <input type="datetime-local" id="fechaEjecucionFinal" name="fechaEjecucionFinal">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label for="subestacion">Subestación</label>
+                                    <select id="subestacion" name="subestacion" class="form-select" required>
+                                        <option value="">Seleccionar subestación...</option>
+                                        <option value="CHACHAGUI">CHACHAGUI</option>
+                                        <option value="CATAMBUCO">CATAMBUCO</option>
+                                        <option value="ENCANO">ENCANO</option>
+                                        <option value="JAMONDINO">JAMONDINO</option>
+                                        <option value="PASTO">PASTO</option>
+                                        <option value="RIO BOBO">RIO BOBO</option>
+                                        <option value="TANGUA">TANGUA</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="form-field">
+                                    <label for="codigoFalla">Código de Falla</label>
+                                    <select id="codigoFalla" name="codigoFalla" class="form-select">
+                                        <option value="">Seleccionar código de falla...</option>
+                                        <optgroup label="F - Fallas (F000-F028)">
+                                            <option value="F000">F000 - Fusible Directo</option>
+                                            <option value="F001">F001 - Acercamiento De Línea</option>
+                                            <option value="F002">F002 - Inversión De Fases</option>
+                                            <option value="F003">F003 - Puente Roto</option>
+                                            <option value="F004">F004 - Puente Flojo 13.2 Kv</option>
+                                            <option value="F005">F005 - Abrir Puente 13.2 Kv</option>
+                                            <option value="F006">F006 - Cerrar Puente 13.2 Kv</option>
+                                            <option value="F007">F007 - Línea En El Suelo 13.2 Kv</option>
+                                            <option value="F008">F008 - Objetos Sobre Red 13.2 Kv</option>
+                                            <option value="F009">F009 - Líneas Cruzadas / Distencionadas</option>
+                                            <option value="F010">F010 - Sobrecarga Del Circuito</option>
+                                            <option value="F011">F011 - Fusible Quemado Del Seccionador</option>
+                                            <option value="F012">F012 - Cañuela Quemada Del Seccionador</option>
+                                            <option value="F013">F013 - Obc. Seccionador Dañado</option>
+                                            <option value="F014">F014 - Aislador Dañado</option>
+                                            <option value="F015">F015 - Línea Suelta Del Aislador</option>
+                                            <option value="F016">F016 - Condiciones Atmosféricas</option>
+                                            <option value="F017">F017 - Fallas Por Operación</option>
+                                            <option value="F018">F018 - Disparo Por Sobre corriente</option>
+                                            <option value="F019">F019 - Disparo Por Línea A Tierra</option>
+                                            <option value="F020">F020 - Poste Quebrado En M.T</option>
+                                            <option value="F021">F021 - Disparo Por Sobre voltaje</option>
+                                            <option value="F022">F022 - Anclaje Roto</option>
+                                            <option value="F023">F023 - Anclaje Energizado</option>
+                                            <option value="F024">F024 - Reconectador Falla</option>
+                                            <option value="F025">F025 - Mufas Averiadas</option>
+                                            <option value="F026">F026 - Línea Subterránea</option>
+                                            <option value="F027">F027 - Particulares En La Red</option>
+                                            <option value="F028">F028 - Otra Causa</option>
+                                        </optgroup>
+                                        <optgroup label="F - Fallas Transformador (F250-F261)">
+                                            <option value="F250">F250 - Fusibles Quemados Transformador</option>
+                                            <option value="F251">F251 - Cañuela Quemada Transformador</option>
+                                            <option value="F252">F252 - Cuba Del Transformador Energizada</option>
+                                            <option value="F253">F253 - Corta Circuito Dañado</option>
+                                            <option value="F254">F254 - Pararrayos Explotado</option>
+                                            <option value="F255">F255 - Bajante Roto 13.2Kv</option>
+                                            <option value="F256">F256 - Fallas Equipo Adicional (Macro medidores)</option>
+                                            <option value="F257">F257 - Fallas Trafo (Aéreo/Subterráneo)</option>
+                                            <option value="F258">F258 - Fallas De Protecciones Trafo/Cables</option>
+                                            <option value="F259">F259 - Fuga De Aceite</option>
+                                            <option value="F260">F260 - Transformador Quemado</option>
+                                            <option value="F261">F261 - Otra Causa</option>
+                                        </optgroup>
+                                        <optgroup label="F - Fallas Baja Tensión (F350-F376)">
+                                            <option value="F350">F350 - Bajante Roto</option>
+                                            <option value="F351">F351 - Bajante Quemado</option>
+                                            <option value="F352">F352 - Bajante Aislado</option>
+                                            <option value="F353">F353 - Conector Dañado</option>
+                                            <option value="F354">F354 - Borne Flojo</option>
+                                            <option value="F355">F355 - Borne Quemado</option>
+                                            <option value="F356">F356 - Borne Aislado</option>
+                                            <option value="F357">F357 - Objetos Sobre La Red</option>
+                                            <option value="F358">F358 - Línea En El Suelo</option>
+                                            <option value="F359">F359 - Líneas Cruzadas / Destempladas</option>
+                                            <option value="F360">F360 - Acometida En Corto</option>
+                                            <option value="F361">F361 - Poste Baja Tensión Quebrado</option>
+                                            <option value="F362">F362 - Fase Aterrizada</option>
+                                            <option value="F363">F363 - Totalizador Quemado</option>
+                                            <option value="F364">F364 - Daño Interno</option>
+                                            <option value="F365">F365 - Contador Quemado</option>
+                                            <option value="F366">F366 - Bornera Del Contador Quemada</option>
+                                            <option value="F367">F367 - Neutro Aislado Y/O Roto Acometida</option>
+                                            <option value="F368">F368 - Neutro Aislado Y/O Roto De Baja Tensión</option>
+                                            <option value="F369">F369 - Neutro Aislado Y/O Roto De Bajantes De Trans</option>
+                                            <option value="F370">F370 - Anclaje Energizado</option>
+                                            <option value="F371">F371 - Anclaje Roto</option>
+                                            <option value="F372">F372 - Línea Subterránea</option>
+                                            <option value="F373">F373 - Acercamiento De Línea</option>
+                                            <option value="F374">F374 - Puente Roto</option>
+                                            <option value="F375">F375 - Particulares En La Red</option>
+                                            <option value="F376">F376 - Otra Causa</option>
+                                        </optgroup>
+                                        <optgroup label="P - Trabajos Programados (P100-P312)">
+                                            <option value="P100">P100 - Mantenimiento Red Aérea</option>
+                                            <option value="P101">P101 - Reubicación De Línea 13.2 Kv</option>
+                                            <option value="P102">P102 - Retiro De Línea 13.2 Kv</option>
+                                            <option value="P103">P103 - Remodelación Línea 13.2 Kv</option>
+                                            <option value="P104">P104 - Poda De Arboles</option>
+                                            <option value="P105">P105 - Conexión Red Aérea Nueva</option>
+                                            <option value="P106">P106 - Mantenimiento Red Subterránea</option>
+                                            <option value="P107">P107 - Pruebas Operativas</option>
+                                            <option value="P108">P108 - Transferencia De Carga</option>
+                                            <option value="P109">P109 - Retiro De Poste En 13.2 Kv</option>
+                                            <option value="P110">P110 - Reubicación De Poste En 13.2 Kv</option>
+                                            <option value="P111">P111 - Cambio De Poste En 13.2 Kv</option>
+                                            <option value="P112">P112 - Retiro Anclaje En 13,2 Kv.</option>
+                                            <option value="P113">P113 - Solicitud Por Usuarios</option>
+                                            <option value="P114">P114 - Otras Causas De Progragramacion</option>
+                                            <option value="P115">P115 - Abrir Seccionador</option>
+                                            <option value="P116">P116 - Cerrar Seccionador</option>
+                                            <option value="P117">P117 - Abrir Reconectador</option>
+                                            <option value="P118">P118 - Cerrar Reconectador</option>
+                                            <option value="P119">P119 - Abrir O.B.C.</option>
+                                            <option value="P120">P120 - Cerrar O.B.C.</option>
+                                            <option value="P121">P121 - Suspensión Del Circuito</option>
+                                            <option value="P122">P122 - Conexión Red Subterránea Nueva</option>
+                                            <option value="P123">P123 - Reubicación Anclaje</option>
+                                            <option value="P124">P124 - Reposición Anclaje</option>
+                                            <option value="P125">P125 - Encamisado De Línea</option>
+                                            <option value="P126">P126 - Apertura De Huecos</option>
+                                            <option value="P127">P127 - Contratista En La Red</option>
+                                        </optgroup>
+                                        <optgroup label="P - Trabajos Transformador (P300-P312)">
+                                            <option value="P300">P300 - Conexión Transformador Nuevo</option>
+                                            <option value="P301">P301 - Montaje Desmontaje Equipo Adicional</option>
+                                            <option value="P302">P302 - Ponchar Bajante Flojo</option>
+                                            <option value="P303">P303 - Cambio De Pararrayos</option>
+                                            <option value="P304">P304 - Reposición Línea A Tierra</option>
+                                            <option value="P305">P305 - Desmontaje De Transformador</option>
+                                            <option value="P306">P306 - Montaje De Transformador</option>
+                                            <option value="P307">P307 - Abrir Corta Circuito</option>
+                                            <option value="P308">P308 - Cerrar Corta Circuito</option>
+                                            <option value="P309">P309 - Cambio De Cortacircuitos</option>
+                                            <option value="P310">P310 - Mantenimiento De Transformador</option>
+                                            <option value="P311">P311 - Contratista En Baja Tensión</option>
+                                            <option value="P312">P312 - Otras Causas</option>
+                                        </optgroup>
+                                        <optgroup label="P - Trabajos Baja Tensión (P450-P472)">
+                                            <option value="P450">P450 - Mantenimiento Red Aérea</option>
+                                            <option value="P451">P451 - Aislar Red De Baja Tensión</option>
+                                            <option value="P452">P452 - Reubicación De Línea</option>
+                                            <option value="P453">P453 - Retiro De Línea</option>
+                                            <option value="P454">P454 - Remodelación De Línea</option>
+                                            <option value="P455">P455 - Colocación Separadores</option>
+                                            <option value="P456">P456 - Retiro Poste De Baja Tensión</option>
+                                            <option value="P457">P457 - Reubicación De Poste De Baja Tensión</option>
+                                            <option value="P458">P458 - Cambio De Poste De Baja Tensión</option>
+                                            <option value="P459">P459 - Retiro De Anclaje</option>
+                                            <option value="P460">P460 - Conexión Red Aérea Nueva</option>
+                                            <option value="P461">P461 - Mantenimiento Red Subterránea</option>
+                                            <option value="P462">P462 - Conexión Red Subterránea Nueva</option>
+                                            <option value="P463">P463 - Reparación Salida Transformador</option>
+                                            <option value="P464">P464 - Remodelación Contratista</option>
+                                            <option value="P465">P465 - Reubicación Anclaje</option>
+                                            <option value="P466">P466 - Reposición Anclaje</option>
+                                            <option value="P467">P467 - Cambio De Acometida</option>
+                                            <option value="P468">P468 - Encamisado De Línea</option>
+                                            <option value="P469">P469 - Abrir Puente</option>
+                                            <option value="P470">P470 - Cerrar Puente</option>
+                                            <option value="P471">P471 - Apertura De Huecos</option>
+                                            <option value="P472">P472 - Contratista En La Red</option>
+                                        </optgroup>
+                                        <optgroup label="O - Operaciones (O200-O206)">
+                                            <option value="O200">O200 - Operaciones Para Localizar Daño</option>
+                                            <option value="O201">O201 - Trabajos En Línea Viva</option>
+                                            <option value="O202">O202 - Se Reviso Y No Se Encontró Daño</option>
+                                            <option value="O203">O203 - Trabajo En Alumbrado Publico</option>
+                                            <option value="O204">O204 - Circuito Identificado Incorrecto</option>
+                                            <option value="O205">O205 - Otras Causas En Baja Tensión</option>
+                                            <option value="O206">O206 - Otras Causas Sin Especificar</option>
+                                        </optgroup>
+                                        <optgroup label="M - Mantenimiento (M001-M008)">
+                                            <option value="M001">M001 - Abrir Seccionador</option>
+                                            <option value="M002">M002 - Cerrar Seccionador</option>
+                                            <option value="M003">M003 - Abrir Transformador</option>
+                                            <option value="M004">M004 - Cerrar Transformador</option>
+                                            <option value="M005">M005 - Abrir Seccionador Obc</option>
+                                            <option value="M006">M006 - Cerrar Seccionador Obc</option>
+                                            <option value="M007">M007 - Abrir Reconectador</option>
+                                            <option value="M008">M008 - Cerrar Reconectador</option>
+                                        </optgroup>
+                                        <optgroup label="P - Módulos Transformador (P501-P503)">
+                                            <option value="P501">P501 - Mto Modulo Transf 115/13,2 Kv.</option>
+                                            <option value="P502">P502 - Mto Modulo Transf 115/34,5 Kv</option>
+                                            <option value="P503">P503 - Mto Modulo Transf 34,5/ 13,2 Kv</option>
+                                        </optgroup>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="observacionesEjecucion">Observaciones de Ejecución</label>
+                                <textarea id="observacionesEjecucion" name="observacionesEjecucion" rows="3" placeholder="Observaciones durante la ejecución..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Materiales -->
+                        <div class="form-group">
+                            <h3 class="form-subsection">4. Materiales Requeridos</h3>
+                            <div id="materialesContainer">
+                                <div class="material-item">
+                                    <div class="form-row">
+                                        <div class="form-field">
+                                            <label>Material y Código</label>
+                                            <select name="materiales[0][material_combinado]" class="form-select" required>
+                                                <option value="">Seleccionar material y código...</option>
+                                                <option value="131162108001 - BLOQUE DE ANCLAJE DE CONCRETO 300MM X 300MM X 150MM">131162108001 - BLOQUE DE ANCLAJE DE CONCRETO 300MM X 300MM X 150MM</option>
+                                                <option value="126121613001 - CABLE ACSR 1/0AWG RAVEN MONOPOLAR CUBIERTO XLPE/HDPE 15KV 90°C NEGRO/GRIS">126121613001 - CABLE ACSR 1/0AWG RAVEN MONOPOLAR CUBIERTO XLPE/HDPE 15KV 90°C NEGRO/GRIS</option>
+                                                <option value="126121644002 - CABLE ACSR 1/0AWG RAVEN MONOPOLAR DESNUDO">126121644002 - CABLE ACSR 1/0AWG RAVEN MONOPOLAR DESNUDO</option>
+                                                <option value="126121644003 - CABLE ACSR 2/0AWG QUAIL MONOPOLAR DESNUDO">126121644003 - CABLE ACSR 2/0AWG QUAIL MONOPOLAR DESNUDO</option>
+                                                <option value="126121644005 - CABLE ACSR 4/0AWG PENGUIN MONOPOLAR DESNUDO">126121644005 - CABLE ACSR 4/0AWG PENGUIN MONOPOLAR DESNUDO</option>
+                                            </select>
+                                        </div>
+                                        <!-- Campos ocultos para almacenar código y nombre por separado -->
+                                        <input type="hidden" name="materiales[0][codigo]" id="codigo_hidden_0">
+                                        <input type="hidden" name="materiales[0][nombre]" id="nombre_hidden_0">
+                                        <div class="form-field">
+                                            <label>Cantidad</label>
+                                            <input type="number" name="materiales[0][cantidad]" placeholder="0">
+                                        </div>
+                                        <div class="form-field">
+                                            <label>Tipo</label>
+                                            <select name="materiales[0][tipo]" class="form-select">
+                                                <option value="Unidades">Unidades</option>
+                                                <option value="Metros">Metros</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-field">
+                                            <label>&nbsp;</label>
+                                            <button type="button" class="btn-add-material" onclick="trabajoManager.agregarMaterialEspecifico(this.closest('.material-item'))">Agregar</button>
+                                        </div>
+                                        <div class="form-field">
+                                            <label>&nbsp;</label>
+                                            <button type="button" class="btn-small btn-danger" onclick="trabajoManager.eliminarFilaMaterial(this.closest('.material-item'))">Eliminar Fila</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- Lista de Materiales Seleccionados -->
+                        <div class="form-group">
+                            <h3 class="form-subsection">Materiales Seleccionados</h3>
+                            <div id="listaMaterialesSeleccionados" class="lista-seleccionados">
+                                <p class="placeholder">No hay materiales seleccionados</p>
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn-primary" id="saveOrden">Guardar Orden de Trabajo</button>
+                    </form>
+
+                    <!-- Formulario Permiso Alturas -->
+                    <form id="permisoForm" class="form-section">
+                        <h2 class="section-title">Permiso de Trabajo Seguro en Alturas</h2>
+                        
+                        <!-- Información Preliminar -->
+                        <div class="form-group">
+                            <h3 class="form-subsection">1. Información Preliminar</h3>
+                            
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label for="zonaSeccional">Zona o Seccional</label>
+                                    <select id="zonaSeccional" name="zonaSeccional" class="form-select">
+                                        <option value="">Seleccionar zona...</option>
+                                        <option value="Centro">Centro</option>
+                                        <option value="Sur">Sur</option>
+                                        <option value="Norte">Norte</option>
+                                        <option value="Occidente">Occidente</option>
+                                        <option value="Pacífico">Pacífico</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="form-field">
+                                    <label for="ubicacionSitio">Ubicación del Sitio</label>
+                                    <input type="text" id="ubicacionSitio" name="ubicacionSitio" placeholder="Ubicación específica">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-field">
+                                    <label for="tipoTrabajo">Tipo de Trabajo</label>
+                                    <select id="tipoTrabajo" name="tipoTrabajo" class="form-select">
+                                        <option value="">Seleccionar...</option>
+                                        <option value="rutinaria">Rutinaria</option>
+                                        <option value="no_rutinaria">No Rutinaria</option>
+                                        <option value="alta_tension">Trabajo con Alta Tensión</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="form-field">
+                                    <label for="alturaPromedio">Altura Promedio (metros)</label>
+                                    <input type="number" id="alturaPromedio" name="alturaPromedio" placeholder="0" step="0.1">
+                                </div>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="descripcionActividad">Descripción de la Actividad</label>
+                                <textarea id="descripcionActividad" name="descripcionActividad" rows="3" placeholder="Describir la actividad a realizar..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Procedimiento -->
+                        <div class="form-group">
+                            <h3 class="form-subsection">2. Descripción de Procedimiento</h3>
+                            <div class="form-field">
+                                <label for="actividadesEjecutar">Actividades a Ejecutar</label>
+                                <textarea id="actividadesEjecutar" name="actividadesEjecutar" rows="4" placeholder="Describir las actividades..."></textarea>
+                            </div>
+                            
+                            <div class="form-field">
+                                <label for="peligrosRiesgos">Identificación de Peligros y Riesgos</label>
+                                <textarea id="peligrosRiesgos" name="peligrosRiesgos" rows="3" placeholder="Peligros y riesgos identificados..."></textarea>
+                            </div>
+                            
+                            <div class="form-field">
+                                <label for="controlesImplementar">Controles a Implementar</label>
+                                <textarea id="controlesImplementar" name="controlesImplementar" rows="3" placeholder="Controles y medidas de seguridad..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Condiciones del Trabajador -->
+                        <div class="form-group">
+                            <h3 class="form-subsection">3. Condiciones y Aptitud del Trabajador</h3>
+                            
+                            <div class="checkbox-group">
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="verificoAfiliacion">
+                                    <span class="checkmark"></span>
+                                    Se verificó afiliación vigente a Seguridad Social y constancia capacitación en trabajo en alturas
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="reunionPlanificacion">
+                                    <span class="checkmark"></span>
+                                    Se realizó reunión inicial y se explicó temática de planificación
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="procedimientoCapacitado">
+                                    <span class="checkmark"></span>
+                                    Le explicaron el procedimiento y se siente capaz de ejecutarlo
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="primerosAuxilios">
+                                    <span class="checkmark"></span>
+                                    Recibió entrenamiento en primeros auxilios y técnicas RCP en el último año
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="noIngirioLicor">
+                                    <span class="checkmark"></span>
+                                    No ingirió licor en las últimas 24 horas
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="comioReciente">
+                                    <span class="checkmark"></span>
+                                    Ha comido en las últimas 4 horas
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="durmoSuficiente">
+                                    <span class="checkmark"></span>
+                                    Durmió más de 6 horas antes de iniciar esta jornada
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="sinObjetosPersonales">
+                                    <span class="checkmark"></span>
+                                    Se retiró cadenas, relojes, pulseras, celulares
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="noMedicamentos">
+                                    <span class="checkmark"></span>
+                                    No está tomando medicamentos que afecten sus condiciones
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="condicionesOptimas">
+                                    <span class="checkmark"></span>
+                                    Se encuentra en condiciones de realizar las actividades asignadas
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- EPP -->
+                        <div class="form-group">
+                            <h3 class="form-subsection">4. Elementos de Protección Personal</h3>
+                            
+                            <div class="checkbox-group">
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="cascoDielectrico">
+                                    <span class="checkmark"></span>
+                                    Casco Dieléctrico con Barbuquejo Tipo II
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="gafasSeguridad">
+                                    <span class="checkmark"></span>
+                                    Gafas de Seguridad
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="proteccionRespiratoria">
+                                    <span class="checkmark"></span>
+                                    Protección Respiratoria
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="ropaTrabajo">
+                                    <span class="checkmark"></span>
+                                    Dotación (Ropa de Trabajo)
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="guantesSeguridad">
+                                    <span class="checkmark"></span>
+                                    Guantes de Seguridad
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="botasDielectricas">
+                                    <span class="checkmark"></span>
+                                    Botas Dieléctricas
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="balaclava">
+                                    <span class="checkmark"></span>
+                                    Balaclava o Monja
+                                </label>
+                                
+                                <label class="checkbox-item">
+                                    <input type="checkbox" name="proteccionSolar">
+                                    <span class="checkmark"></span>
+                                    Protección Solar
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn-primary" id="savePermiso">Guardar Permiso</button>
+                    </form>
+
+                    <!-- Formulario Fotos -->
+                    <div id="fotosForm" class="form-section">
+                        <h2 class="section-title">Evidencia Fotográfica</h2>
+                        
+                        <!-- Fotos Antes -->
+                        <div class="form-group">
+                            <h3 class="form-subsection">Fotos Antes del Trabajo</h3>
+                            <div id="fotosAntes" class="photo-grid">
+                                <div class="photo-card add-photo" id="addFotoAntes">
+                                    <div class="photo-add-icon">+</div>
+                                    <span>Agregar Foto</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Fotos Durante -->
+                        <div class="form-group">
+                            <h3 class="form-subsection">Fotos Durante el Trabajo</h3>
+                            <div id="fotosDurante" class="photo-grid">
+                                <div class="photo-card add-photo" id="addFotoDurante">
+                                    <div class="photo-add-icon">+</div>
+                                    <span>Agregar Foto</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Fotos Después -->
+                        <div class="form-group">
+                            <h3 class="form-subsection">Fotos Después del Trabajo</h3>
+                            <div id="fotosDespues" class="photo-grid">
+                                <div class="photo-card add-photo" id="addFotoDespues">
+                                    <div class="photo-add-icon">+</div>
+                                    <span>Agregar Foto</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Fotos Transformadores/Activos -->
+                        <div class="form-group">
+                            <h3 class="form-subsection">Fotos de Activos (Transformadores/Postes)</h3>
+                            
+                            <div class="form-field">
+                                <label for="tipoActivo">Tipo de Activo</label>
+                                <select id="tipoActivo" name="tipoActivo" class="form-select">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="transformador">Transformador</option>
+                                    <option value="poste">Poste</option>
+                                </select>
+                            </div>
+
+                            <div id="transformadorSection" class="activo-section" style="display: none;">
+                                <h4>Transformador</h4>
+                                <div class="form-row">
+                                    <div class="form-field">
+                                        <label for="placaTransformadorAntiguo">Placa Transformador Anterior</label>
+                                        <input type="text" id="placaTransformadorAntiguo" name="placaTransformadorAntiguo" placeholder="Datos de placa anterior">
+                                    </div>
+                                    
+                                    <div class="form-field">
+                                        <label for="placaTransformadorNuevo">Placa Transformador Nuevo</label>
+                                        <input type="text" id="placaTransformadorNuevo" name="placaTransformadorNuevo" placeholder="Datos de placa nuevo">
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <h5>Fotos Transformador Anterior</h5>
+                                    <div id="fotosTransformadorAntiguo" class="photo-grid">
+                                        <div class="photo-card add-photo" id="addFotoTransformadorAntiguo">
+                                            <div class="photo-add-icon">+</div>
+                                            <span>Agregar Foto</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <h5>Fotos Transformador Nuevo</h5>
+                                    <div id="fotosTransformadorNuevo" class="photo-grid">
+                                        <div class="photo-card add-photo" id="addFotoTransformadorNuevo">
+                                            <div class="photo-add-icon">+</div>
+                                            <span>Agregar Foto</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="posteSection" class="activo-section" style="display: none;">
+                                <h4>Poste</h4>
+                                <div class="form-field">
+                                    <label for="codigoPoste">Código de Poste</label>
+                                    <input type="text" id="codigoPoste" name="codigoPoste" placeholder="Código del poste">
+                                </div>
+
+                                <div class="form-group">
+                                    <h5>Fotos del Poste</h5>
+                                    <div id="fotosPoste" class="photo-grid">
+                                        <div class="photo-card add-photo" id="addFotoPoste">
+                                            <div class="photo-add-icon">+</div>
+                                            <span>Agregar Foto</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn-primary" id="saveTrabajo">Guardar Trabajo Completo</button>
+                        <button type="button" class="btn-pdf-export" id="exportTrabajoPDF">📄 Exportar a PDF</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Historial Tab -->
+            <div id="historialTab" class="tab-content">
+                <div class="search-container">
+                    <input type="text" id="searchInput" placeholder="Buscar trabajos..." class="search-input">
+                </div>
+                
+                <div id="trabajosList" class="trabajos-list">
+                    <!-- Los trabajos se cargarán dinámicamente aquí -->
+                </div>
+            </div>
+
+            <!-- Perfil Tab -->
+            <div id="perfilTab" class="tab-content">
+                <div class="profile-container">
+                    <h2>Perfil de Usuario</h2>
+                    
+                    <div class="form-group">
+                        <div class="form-field">
+                            <label for="nombreUsuario">Nombre Completo</label>
+                            <input type="text" id="nombreUsuario" name="nombreUsuario" placeholder="Nombre del técnico">
+                        </div>
+                        
+                        <div class="form-field">
+                            <label for="cedulaUsuario">Cédula</label>
+                            <input type="text" id="cedulaUsuario" name="cedulaUsuario" placeholder="Número de cédula">
+                        </div>
+                        
+                        <div class="form-field">
+                            <label for="empresaUsuario">Empresa</label>
+                            <input type="text" id="empresaUsuario" name="empresaUsuario" value="Centrales Eléctricas de Nariño S.A.E.S.P." readonly>
+                        </div>
+                        
+                        <div class="form-field">
+                            <label for="cargoUsuario">Cargo</label>
+                            <input type="text" id="cargoUsuario" name="cargoUsuario" placeholder="Ej: Técnico de Mantenimiento">
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn-primary" id="saveProfile">Guardar Perfil</button>
+                    
+                    <div class="profile-actions">
+                        <button type="button" class="btn-secondary" id="exportAll">Exportar Todos los Trabajos</button>
+                        <button type="button" class="btn-secondary" id="clearData">Limpiar Datos</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal para ver fotos -->
+    <div id="photoModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <img id="modalPhoto" src="" alt="Foto">
+            <div id="photoInfo" class="photo-info">
+                <div class="gps-info">
+                    <span class="gps-icon">📍</span>
+                    <span id="photoGPS">Coordenadas: -</span>
+                </div>
+                <div class="timestamp-info">
+                    <span class="time-icon">🕒</span>
+                    <span id="photoTimestamp">Fecha: -</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+    
+    <!-- PWA Installation -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then((registration) => {
+                        console.log('SW registered: ', registration);
+                    })
+                    .catch((registrationError) => {
+                        console.log('SW registration failed: ', registrationError);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚀 INICIO RÁPIDO - PWA APP</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .container {
+            background: rgba(255,255,255,0.1);
+            padding: 40px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        .option {
+            background: rgba(255,255,255,0.1);
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid #4CAF50;
+        }
+        .option h3 {
+            margin-top: 0;
+            color: #FFD700;
+        }
+        .btn {
+            display: inline-block;
+            background: #4CAF50;
+            color: white;
+            padding: 12px 25px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            margin: 10px 10px 10px 0;
+            transition: all 0.3s ease;
+        }
+        .btn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+        .warning {
+            background: #ff9800;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+        .success {
+            background: #4CAF50;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+        .step {
+            background: rgba(255,255,255,0.05);
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 5px;
+            border-left: 3px solid #2196F3;
+        }
+        .step-number {
+            background: #2196F3;
+            color: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: inline-block;
+            text-align: center;
+            line-height: 25px;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 PWA APP - INICIO RÁPIDO</h1>
+        
+        <div class="warning">
+            ⚠️ <strong>Tu computadora no tiene Python instalado</strong><br>
+            Pero tienes 3 formas súper fáciles de ejecutar la aplicación:
+        </div>
+
+        <div class="option">
+            <h3>🎯 OPCIÓN 1: VISUAL STUDIO CODE (RECOMENDADO)</h3>
+            <p><strong>⏱️ Tiempo: 2 minutos | ✅ Más fácil</strong></p>
+            
+            <div class="step">
+                <span class="step-number">1</span>
+                <strong>Instalar Visual Studio Code:</strong><br>
+                Ve a <a href="https://code.visualstudio.com/" target="_blank">code.visualstudio.com</a> y descarga
+            </div>
+            
+            <div class="step">
+                <span class="step-number">2</span>
+                <strong>Abrir la aplicación:</strong><br>
+                1. Abre Visual Studio Code<br>
+                2. Archivo → Abrir carpeta → Selecciona la carpeta 'pwa_app_package'<br>
+                3. Haz clic derecho en 'index.html'<br>
+                4. Selecciona "Open with Live Server"
+            </div>
+            
+            <div class="step">
+                <span class="step-number">3</span>
+                <strong>¡Listo!</strong><br>
+                Se abrirá automáticamente en tu navegador y funcionará perfecto
+            </div>
+            
+            <a href="#" onclick="alert('Instala Visual Studio Code desde code.visualstudio.com primero');" class="btn">
+                📥 Descargar VS Code
+            </a>
+        </div>
+
+        <div class="option">
+            <h3>🐍 OPCIÓN 2: INSTALAR PYTHON</h3>
+            <p><strong>⏱️ Tiempo: 5 minutos | 🔧 Método tradicional</strong></p>
+            
+            <div class="step">
+                <span class="step-number">1</span>
+                <strong>Descargar Python:</strong><br>
+                Ve a <a href="https://www.python.org/downloads/" target="_blank">python.org/downloads</a>
+            </div>
+            
+            <div class="step">
+                <span class="step-number">2</span>
+                <strong>Instalar (¡IMPORTANTE!):</strong><br>
+                ✅ Marca "Add Python to PATH" durante la instalación
+            </div>
+            
+            <div class="step">
+                <span class="step-number">3</span>
+                <strong>Ejecutar la app:</strong><br>
+                Haz doble clic en 'INICIAR_APP.bat'
+            </div>
+            
+            <a href="https://www.python.org/downloads/" target="_blank" class="btn">
+                🐍 Descargar Python
+            </a>
+        </div>
+
+        <div class="option">
+            <h3>📦 OPCIÓN 3: NAVEGADOR DIRECTO</h3>
+            <p><strong>⏱️ Tiempo: 30 segundos | 🔍 Solo para probar</strong></p>
+            
+            <div class="warning">
+                ⚠️ <strong>Limitación:</strong> Algunas funciones pueden no funcionar (IndexedDB, Service Worker)
+            </div>
+            
+            <div class="step">
+                <span class="step-number">1</span>
+                <strong>Abrir directamente:</strong><br>
+                Haz doble clic en 'index.html' para abrir en tu navegador
+            </div>
+            
+            <div class="step">
+                <span class="step-number">2</span>
+                <strong>Si no funciona:</strong><br>
+                Haz clic derecho en 'index.html' → Abrir con → Chrome/Firefox
+            </div>
+        </div>
+
+        <div class="success">
+            ✅ <strong>Una vez que funcione, verás:</strong><br>
+            • Pestañas: Nueva Orden, Historial<br>
+            • Formularios para crear órdenes de trabajo<br>
+            • Funcionalidad completa de PDF y fotos
+        </div>
+
+        <div style="text-align: center; margin-top: 40px;">
+            <p><strong>¿Problemas?</strong> Lee el archivo 'SOLUCION_RAPIDA.md'</p>
+        </div>
+    </div>
+
+    <script>
+        // Detectar si se está ejecutando desde un servidor
+        if (location.protocol === 'file:') {
+            document.body.innerHTML += `
+                <div style="position: fixed; bottom: 20px; right: 20px; background: #ff9800; color: white; padding: 15px; border-radius: 5px; max-width: 300px;">
+                    ⚠️ <strong>Modo limit detectado:</strong><br>
+                    Algunas funciones pueden no funcionar.<br>
+                    <a href="#" onclick="this.parentElement.style.display='none'" style="color: white;">✕ Cerrar</a>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
